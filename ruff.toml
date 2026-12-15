@@ -1,0 +1,12 @@
+line-length = 100
+target-version = "py311"
+
+[lint]
+extend-select = ["B", "I", "SIM", "UP"]
+
+[lint.per-file-ignores]
+# Preserve the exact research source, including its import order and zip calls.
+"fnscrs_extensions/method.py" = ["B905", "I001"]
+
+[format]
+exclude = ["fnscrs_extensions/method.py"]
