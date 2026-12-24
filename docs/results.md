@@ -10,18 +10,20 @@ These are results from the original Qwen3.5-9B research runs. The [portable impl
 
 All runs use seed 42 and the original FNSCRS movie catalogues. The test denominators match [Table 1 of the paper](https://aclanthology.org/2025.acl-long.758/). We report the paper’s offline Recall@1, Recall@10 and Recall@50, plus NDCG@10 to describe ranking quality within the top ten.
 
-**A is our baseline for the original FNSCRS method adapted to Qwen3.5-9B.** It retains augmented pretraining, real-data fine-tuning with ordinary cross-entropy and validation Recall@50 selection. The Qwen adaptation includes the [chat template and classifier](sources.md#research-lineage). B is the control for the new training objectives.
+**Qwen alone** trains on real dialogues only. **A** adapts FNSCRS to Qwen3.5-9B. It retains augmented pretraining, real-data fine-tuning with ordinary cross-entropy and validation Recall@50 selection. The Qwen adaptation includes the [chat template and classifier](sources.md#research-lineage). B is the control for the new training objectives.
 
-R denotes Recall and N denotes per-target NDCG, both in percent. Δ shows each arm's Recall@10 minus A's in percentage points, calculated before rounding. This is a descriptive comparison across runs. See the [arm definitions](../README.md#experiment-design).
+R denotes Recall and N denotes per-target NDCG, both in percent. Δ shows each arm's Recall@10 minus A's in percentage points, calculated before rounding. This is a descriptive comparison across runs. See the [arm definitions](method.md#experiment-design).
 
 | Dataset | Arm | R@1 | R@10 | N@10 | R@50 | Δ R@10 vs A (pp) | Hits @1 / @10 / @50 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| INSPIRED | Qwen (real data only) | 3.11 | 17.39 | 10.02 | 32.30 | −0.62 | 5 / 28 / 52 |
 | INSPIRED | A · FNSCRS + Qwen | 4.97 | 18.01 | 10.22 | 44.72 | — | 8 / 29 / 72 |
 | INSPIRED | B · Cross-entropy | 8.07 | 27.95 | 17.24 | 47.20 | +9.94 | 13 / 45 / 76 |
 | INSPIRED | C · Mask other positives | 7.45 | 30.43 | 17.96 | 46.58 | +12.42 | 12 / 49 / 75 |
 | INSPIRED | D · Uniform weighting | 9.32 | 29.19 | 18.01 | 47.20 | +11.18 | 15 / 47 / 76 |
 | INSPIRED | E · Position weighting | 9.32 | 29.19 | 17.87 | 47.20 | +11.18 | 15 / 47 / 76 |
 | INSPIRED | F · Reranked E | 9.32 | 29.19 | 17.87 | 47.20 | +11.18 | 15 / 47 / 76 |
+| ReDial | Qwen (real data only) | 3.32 | 19.75 | 10.33 | 41.43 | −1.76 | 134 / 797 / 1672 |
 | ReDial | A · FNSCRS + Qwen | 4.16 | 21.51 | 11.51 | 43.71 | — | 168 / 868 / 1764 |
 | ReDial | B · Cross-entropy | 4.09 | 22.10 | 11.70 | 44.15 | +0.59 | 165 / 892 / 1782 |
 | ReDial | C · Mask other positives | 4.01 | 21.95 | 11.61 | 43.83 | +0.45 | 162 / 886 / 1769 |
@@ -34,6 +36,8 @@ R denotes Recall and N denotes per-target NDCG, both in percent. Δ shows each a
 - **Counting** starts from the raw top 100 movies, then removes history items. Repeated real labels count separately. Mapped non-catalogue labels stay in the denominator. A miss contributes zero. Missing, duplicate or misaligned prediction rows stop verification. No failed rows were removed from these comparisons.
 
 ### Interpreting A
+
+The real-data-only rows come from the original seed-42 baseline test logs after history filtering. Both this baseline and A select by validation Recall@50. Augmented pretraining added one top-ten hit on INSPIRED and 71 on ReDial. The [archived aggregates](../results/seed42.json) cover A–F only.
 
 F gained 18 top-10 hits over A on INSPIRED and 46 on ReDial. Only **F − E** isolates reranking with fixed weights. It accounts for zero and 15 net hits respectively. We did not apply the reranker directly to A.
 

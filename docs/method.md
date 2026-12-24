@@ -2,7 +2,22 @@
 
 [Home](../README.md) · [Experiment guide](experiments.md) · [References](sources.md)
 
+## Experiment design
+
+The real-data-only Qwen baseline and A use validation Recall@50. B–E start from the same augmented adapter within each dataset and use validation Recall@10. F reuses the selected E checkpoint.
+
+| Arm | What changes | Comparison |
+| --- | --- | --- |
+| A | Pretrain on the FNSCRS augmented split, then fine-tune on real dialogues | A vs. real-data-only Qwen |
+| B | Fine-tune again with ordinary cross-entropy under the new selection rule | Control for C–E |
+| C | Exclude other correct labels in the same turn from the softmax denominator | C − B |
+| D | Keep C’s mask and give synthetic-only candidates weight 0.5 | D − C |
+| E | Keep C’s mask and vary the weights by position while preserving D’s mean | E − D for position, E − B for the full training change |
+| F | Rerank E’s first 50 eligible candidates using movie pairs from the training split | F − E |
+
 ## One training example per real label
+
+We start from the second stage of [Xu et al. (2025), §3.2](https://aclanthology.org/2025.acl-long.758.pdf#page=4). The model has already trained on the authors’ augmented data. During fine-tuning on real dialogues, D and E reuse the augmented lists to adjust negative weights.
 
 Suppose the user has already discussed movie H. The current response recommends A and B. The matching augmented list contains H, B, C, D, E and C again. For the training example whose target is A, the extra list is C, D, E, in that order.
 
@@ -37,6 +52,19 @@ $$
 
 Arm E assigns 0.25 to the first half and 0.75 to the second half of the filtered extras. An odd middle item receives 0.5, including a singleton. D and E have the same arithmetic mean weight on any nonempty list. Their total contribution to the loss can differ because logits vary. The position hypothesis is that earlier extras may deserve a smaller negative gradient. List order is a weak proxy for relevance.
 
+### CPU example: gradients
+
+Run `python -m examples.negative_weights` to inspect a synthetic turn with two correct labels and two extra candidates. Each value below is the loss gradient with respect to a candidate’s logit. A positive gradient pushes the logit down under gradient descent.
+
+| Arm | Other correct label | First extra | Last extra |
+| --- | ---: | ---: | ---: |
+| B | 0.3720 | 0.3720 | 0.0185 |
+| C | 0.0000 | 0.5923 | 0.0295 |
+| D | 0.0000 | 0.4298 | 0.0214 |
+| E | 0.0000 | 0.2700 | 0.0403 |
+
+C removes the penalty on the other correct label. Relative to D, E reduces the penalty on the first extra and increases it on the last. The two extras start with different logits, so the weights alone cannot predict the gradient magnitudes.
+
 ### Why test position?
 
 The [training audit](../fnscrs_extensions/data.py) counts how many movies among the first five and last five extras are recommended in a later turn of the same training dialogue. It includes turns with real labels, at least ten extras and at least one later catalogue target outside the current gold set. Counts below are sums of set-intersection sizes, so a turn can contribute multiple matches.
@@ -49,6 +77,8 @@ The [training audit](../fnscrs_extensions/data.py) counts how many movies among 
 This descriptive check motivates an ablation. It cannot establish that an earlier candidate is better for the current turn. Only the audit looks ahead. Neither the loss nor the reranker uses future labels as features.
 
 ## Optional history reranking
+
+[Sarwar et al. (2001)](https://doi.org/10.1145/371920.372071) describe how item relationships can support recommendations. In F, we distinguish earlier mentions from later recommendations and use history support and prediction entropy to set the mixing weight.
 
 [`Collaborative`](../fnscrs_extensions/method.py) fits a directed table on real training turns with at least one eligible catalogue target. Each distinct history movie and each distinct target movie contribute at most once per turn. For history movie $h$ and candidate $i$, let $n_h$ be history support, $n_i$ target frequency and $n_{hi}$ the pair count. With $H$ the set of supported history movies, the collaborative score is
 
@@ -65,6 +95,16 @@ $$
 $$
 
 The final score is $(1-\alpha)\,\mathrm{minmax}(z_i)+\alpha\,\mathrm{minmax}(c_i)$, using separate prefix ranges. Constant model logits map to zero. Keep the original order for fewer than two candidates, no supported history, constant collaborative scores or zero strength. Ties preserve the input order. The first 50 members and the entire suffix are unchanged, so F and E always have equal Recall@50.
+
+### CPU example: changing the top pick
+
+Run `python -m examples.movie_night` to compare three fictional conversations. *Birch Street Cafe* starts in first place. In 24 of 30 synthetic turns mentioning *Fog Over Alder Pier*, the next recommendation is *The Lighthouse Cipher*.
+
+| Earlier film | Model logits | First after reranking | Explanation |
+| --- | --- | --- | --- |
+| Fog Over Alder Pier | 0.5, 0.4, 0 | The Lighthouse Cipher | The pair counts break a near tie. |
+| A Kite for June | 0.5, 0.4, 0 | Birch Street Cafe | The training set has no matching history. |
+| Fog Over Alder Pier | 10, 8, 0 | Birch Street Cafe | Scaling the logits by 20 preserves their min–max scores but lowers entropy and the weight of history. |
 
 ## Selection and inference
 

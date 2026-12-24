@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="570" viewBox="0 0 1000 570" role="img" aria-labelledby="title desc">
+  <title id="title">FNSCRS extensions for training and inference</title>
+  <desc id="desc">Training E masks other true positives and downweights synthetic-only negatives by position in the augmented list. The weighted loss fine-tunes Qwen3.5-9B with LoRA. Inference F uses model entropy and history support to blend model scores with directed movie co-occurrence scores. It reranks only the first 50 eligible films and returns the top 10.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#465361"/>
+    </marker>
+    <style>
+      text {font: 20px "Helvetica Neue", Arial, sans-serif; text-anchor: middle; fill: #192636}
+      .section {font-size: 25px; font-weight: 700; text-anchor: start}
+      .head {font-size: 21px; font-weight: 700}
+      .note {font-size: 18px; fill: #455362}
+      .base {fill: #f6f7f9; stroke: #9ca8b5; stroke-width: 1.5}
+      .train {fill: #195b96}
+      .infer {fill: #a14711}
+      .blue {fill: #eef6ff; stroke: #4f86ba; stroke-width: 1.8}
+      .orange {fill: #fff4e9; stroke: #cf7a3a; stroke-width: 1.8}
+      .flow {fill: none; stroke: #465361; stroke-width: 1.8; marker-end: url(#arrow)}
+      .math {font-family: "Times New Roman", "Liberation Serif", serif; font-size: 26px}
+      .var {font-style: italic}
+      .small {font-size: 17px}
+      .weight {font-size: 17px; font-weight: 700; fill: #123f6b}
+    </style>
+  </defs>
+  <rect width="1000" height="570" rx="8" fill="#fff"/>
+
+  <!-- (a) The two branches specify denominator weights for one real target. -->
+  <g id="training">
+    <text x="26" y="42" class="section">(a) Training</text>
+    <text x="208" y="42" class="section train">Position-aware negative weighting (E)</text>
+
+    <text x="91" y="114" class="head">Real labels</text>
+    <path class="flow" d="M162 107H202"/>
+    <rect x="205" y="68" width="270" height="78" rx="5" class="base"/>
+    <text x="340" y="100" class="head">Positive masking [2]</text>
+    <text x="340" y="128" class="note">Target = 1, other positives = 0</text>
+    <path class="flow" d="M476 107H574"/>
+
+    <text x="91" y="201" class="head">Augmented</text>
+    <text x="91" y="228" class="head">list [1]</text>
+    <path class="flow" d="M162 208H202"/>
+    <rect x="205" y="164" width="270" height="88" rx="5" class="blue"/>
+    <text x="340" y="195" class="head train">Position weights</text>
+    <!-- Five synthetic-only candidates in their original order. -->
+    <g transform="translate(220 207)">
+      <rect width="48" height="32" fill="#deecfc"/>
+      <rect x="48" width="48" height="32" fill="#deecfc"/>
+      <rect x="96" width="48" height="32" fill="#b8d7f4"/>
+      <rect x="144" width="48" height="32" fill="#8fbbe7"/>
+      <rect x="192" width="48" height="32" fill="#8fbbe7"/>
+      <path d="M48 0v32m48-32v32m48-32v32m48-32v32" stroke="#fff" stroke-width="2"/>
+      <text x="24" y="22" class="weight">0.25</text>
+      <text x="72" y="22" class="weight">0.25</text>
+      <text x="120" y="22" class="weight">0.50</text>
+      <text x="168" y="22" class="weight">0.75</text>
+      <text x="216" y="22" class="weight">0.75</text>
+    </g>
+    <path class="flow" d="M476 208H574"/>
+    <text x="525" y="193" class="math var">w<tspan class="small" dy="6">j</tspan></text>
+
+    <rect x="577" y="83" width="245" height="150" rx="5" class="blue"/>
+    <text x="699.5" y="120" class="head train">Weighted loss</text>
+    <path d="M600 135H799" stroke="#bfd5eb"/>
+    <text x="699.5" y="173" class="math">−<tspan class="var">s</tspan><tspan class="small var" dy="6">y</tspan><tspan dy="-6"> + log ∑</tspan><tspan class="small var" dy="6">j</tspan><tspan class="var" dy="-6"> w</tspan><tspan class="small var" dy="6">j</tspan><tspan class="var" dy="-6"> e</tspan><tspan class="small var" dy="-10">s</tspan><tspan class="var" font-size="13" dy="4">j</tspan></text>
+    <text x="699.5" y="210" class="note">Fine-tune on real turns</text>
+    <path class="flow" d="M823 158H856"/>
+    <text x="919" y="136" class="head train">Model E</text>
+    <text x="919" y="164" class="note">Qwen3.5-9B</text>
+    <text x="919" y="190" class="note">+ LoRA</text>
+  </g>
+
+  <path d="M26 279H974" stroke="#c9d1d9" stroke-width="1.5"/>
+
+  <!-- (b) The same model E supplies the filtered ranking and prediction entropy. -->
+  <g id="inference" transform="translate(0 284)">
+    <text x="26" y="42" class="section">(b) Inference</text>
+    <text x="208" y="42" class="section infer">Adaptive history reranking (F)</text>
+
+    <text x="82" y="151" class="head">Dialogue</text>
+    <text x="82" y="178">context</text>
+    <path d="M140 158H166" stroke="#465361" stroke-width="1.8"/>
+    <circle cx="166" cy="158" r="3.5" fill="#465361"/>
+    <path class="flow" d="M166 158V107H202"/>
+    <path class="flow" d="M166 158V209H202"/>
+
+    <rect x="205" y="68" width="270" height="78" rx="5" class="base"/>
+    <text x="340" y="100" class="head">Model E</text>
+    <text x="340" y="128" class="note">Filter out mentioned films</text>
+    <path class="flow" d="M476 107H574"/>
+    <text x="525" y="94" class="math var">z, H</text>
+
+    <rect x="205" y="170" width="270" height="78" rx="5" class="base"/>
+    <text x="340" y="202" class="head">Item-based CF [3]</text>
+    <text x="340" y="230" class="note">Movie pairs from training</text>
+    <path class="flow" d="M476 209H574"/>
+    <text x="525" y="196" class="math var">c, R</text>
+
+    <rect x="577" y="74" width="245" height="168" rx="5" class="orange"/>
+    <text x="699.5" y="110" class="head infer">Adaptive fusion</text>
+    <path d="M600 124H799" stroke="#edceb4"/>
+    <text x="699.5" y="157" class="math"><tspan class="var">α</tspan> = <tspan class="var">λ R H</tspan></text>
+    <text x="699.5" y="190" class="math">(1 − α)<tspan class="var">z</tspan> + α<tspan class="var">c</tspan></text>
+    <text x="699.5" y="222" class="note">Rerank the top 50</text>
+    <path class="flow" d="M823 158H856"/>
+    <text x="919" y="151" class="head infer">Top 10</text>
+    <text x="919" y="178">films</text>
+  </g>
+</svg>
