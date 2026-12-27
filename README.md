@@ -27,7 +27,7 @@ We evaluated **Qwen3.5-9B** at seed 42 on the original FNSCRS test splits. After
 | E · Position weighting (ours) | 4.14 | 22.27 | 11.93 | **9.32** | 29.19 | 17.87 |
 | F · Adaptive reranking (ours) | **4.53** | **22.65** | **12.29** | **9.32** | 29.19 | 17.87 |
 
-**Checkpoint selection.** Qwen alone and the FNSCRS reproduction (A) use validation R@50. B–E use validation R@10 for final checkpoint selection. F reuses E’s checkpoint. **B is the baseline for algorithm gains.** A and B use the same cross-entropy loss in separate runs with different selection rules. We exclude the R@10 difference between them (B − A, +0.59 percentage points on ReDial and +9.94 on INSPIRED) from algorithm gains.
+**Checkpoint selection.** We fine-tuned A and B separately with the same architecture, cross-entropy loss and core hyperparameters. Qwen alone and A use validation R@50, B–E use R@10, and F reuses E’s checkpoint. **We measure algorithm gains against B**, excluding the B − A gap in R@10 (+0.59 pp on ReDial, +9.94 pp on INSPIRED).
 
 ### Key findings
 
