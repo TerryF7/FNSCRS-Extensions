@@ -20,18 +20,20 @@ We evaluated **Qwen3.5-9B** at seed 42 on the original FNSCRS test splits. After
 | Method | ReDial R@1 | R@10 | N@10 | INSPIRED R@1 | R@10 | N@10 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Qwen3.5-9B (real data only) | 3.32 | 19.75 | 10.33 | 3.11 | 17.39 | 10.02 |
-| A · FNSCRS [1] | 4.16 | 21.51 | 11.51 | 4.97 | 18.01 | 10.22 |
-| B · Cross-entropy control | 4.09 | 22.10 | 11.70 | 8.07 | 27.95 | 17.24 |
+| A · FNSCRS [1] (val R@50) | 4.16 | 21.51 | 11.51 | 4.97 | 18.01 | 10.22 |
+| B · FNSCRS control (val R@10) | 4.09 | 22.10 | 11.70 | 8.07 | 27.95 | 17.24 |
 | C · Positive masking [2] | 4.01 | 21.95 | 11.61 | 7.45 | **30.43** | 17.96 |
 | D · Uniform weighting | 4.04 | 22.35 | 11.85 | **9.32** | 29.19 | **18.01** |
 | E · Position weighting (ours) | 4.14 | 22.27 | 11.93 | **9.32** | 29.19 | 17.87 |
 | F · Adaptive reranking (ours) | **4.53** | **22.65** | **12.29** | **9.32** | 29.19 | 17.87 |
 
+**Checkpoint selection.** Qwen alone and the FNSCRS reproduction (A) use validation R@50. B–E use validation R@10 for final checkpoint selection. F reuses E’s checkpoint. **B is the baseline for algorithm gains.** A and B use the same cross-entropy loss in separate runs with different selection rules. We exclude the R@10 difference between them (B − A, +0.59 percentage points on ReDial and +9.94 on INSPIRED) from algorithm gains.
+
 ### Key findings
 
-- **Reranking (F − E).** ReDial NDCG@10 rose by 0.37 percentage points (unadjusted paired 95% interval [+0.01, +0.72]). F gained 15 net top-ten hits, but the interval for the Recall@10 change includes zero. On INSPIRED, validation disabled reranking.
-- **Weighting (E − D).** With the same mean weight, position weighting yielded three fewer top-ten hits on ReDial and the same hits on INSPIRED. Neither dataset showed a clear advantage over uniform weighting.
-- **Model selection.** A and B both use cross-entropy. We selected A by validation R@50 and B–E by R@10. Under the same selection rule, E gained seven top-ten hits over B on ReDial and two on INSPIRED. Both R@10 difference intervals include zero.
+- **Full method (F − B).** R@10 rose by **0.55 percentage points on ReDial** (22 net hits) and **1.24 points on INSPIRED** (two net hits). We compute differences before rounding.
+- **Training (E − B).** Positive masking and position weighting together raised R@10 by 0.17 points on ReDial and 1.24 on INSPIRED. Both 95% intervals include zero. At the same mean weight, position weighting yielded three fewer top-ten hits than uniform weighting on ReDial and tied on INSPIRED (E − D).
+- **Inference (F − E).** With the checkpoint fixed, reranking added 15 net top-ten hits on ReDial (+0.37 points in R@10). The R@10 interval includes zero. NDCG@10 rose by 0.37 points (unadjusted paired 95% interval [+0.01, +0.72]). On INSPIRED, validation selected zero reranking strength, leaving the ranking unchanged.
 
 ## Quick start
 
